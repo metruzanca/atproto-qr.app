@@ -1,0 +1,80 @@
+# Deploys the static SPA to GitHub Pages.
+#
+# Pages serves files only: no rewrites, no custom headers. Deep links therefore
+# fall back to `404.html` (see the build step below), and the real origin comes
+# from `VITE_DOMAIN`, set as a repository variable or defaulted here.
+#
+# One-time setup: the workflow enables Pages with the GitHub Actions source on
+# its first run, so the only manual step is the custom domain, in
+# Settings -> Pages -> Custom domain = atproto-qr.app
+# (DNS: metruzanca.github.io).
+#
+# `VITE_DOMAIN` must match the domain people actually visit, so the generated
+# OAuth client metadata and every code link stay correct.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads `packageManager` (pnpm@11) from package.json; the lockfile and
+      # pnpm-workspace.yaml (`allowBuilds`) are both committed.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+        env:
+          VITE_DOMAIN: ${{ vars.VITE_DOMAIN || 'https://atproto-qr.app' }}
+          VITE_OWNER_HANDLE: ${{ vars.VITE_OWNER_HANDLE }}
+
+      # Pages has no SPA fallback. Code URLs (`/handle/name`), `/codes`,
+      # `/settings` and `/oauth/callback` are all client routes, so an unknown
+      # path must still boot the app. Pages serves `404.html` for those; the
+      # response status is 404 but the page renders and routes normally.
+      - name: Add SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      # `enablement` turns Pages on with the GitHub Actions source if it is not
+      # enabled yet, so the first push is enough. The custom domain is still set
+      # by hand in Settings -> Pages.
+      - uses: actions/configure-pages@v6
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

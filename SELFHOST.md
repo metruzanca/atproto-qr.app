@@ -23,6 +23,16 @@ building `dist/` and serving it from any static host.
   fallback.
 - **Cloudflare Pages**: build `pnpm build`, publish `dist`.
   `public/_redirects` provides the SPA fallback.
+- **GitHub Pages**: `.github/workflows/pages.yml` builds on every push to `main`
+  and publishes `dist` as a Pages artifact. It turns on the GitHub Actions Pages
+  source on its first run; the only manual step is the custom domain, in
+  Settings → Pages. A project page under `username.github.io/<repo>/` is not
+  supported: the app's URLs are root-relative and `VITE_DOMAIN` is what codes and
+  OAuth pin to. Pages has no rewrites, so the workflow copies `index.html` to
+  `404.html`; deep links then answer with a 404 status while the app boots and
+  routes normally. `VITE_DOMAIN` is read from the repository variable
+  `vars.VITE_DOMAIN`, defaulting to `https://atproto-qr.app`, and
+  `vars.VITE_OWNER_HANDLE` sets personal mode.
 - **Anything else**: `pnpm install && pnpm build`, serve `dist/`, and fall back
   to `index.html` for unknown paths.
 
