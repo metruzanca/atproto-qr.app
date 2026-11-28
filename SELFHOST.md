@@ -24,8 +24,9 @@ building `dist/` and serving it from any static host.
 - **Cloudflare Pages**: build `pnpm build`, publish `dist`.
   `public/_redirects` provides the SPA fallback.
 - **GitHub Pages**: `.github/workflows/pages.yml` builds on every push to `main`
-  and publishes `dist` as a Pages artifact. It turns on the GitHub Actions Pages
-  source on its first run; the only manual step is the custom domain, in
+  and publishes `dist` as a Pages artifact. Pages has to be enabled once with
+  the **GitHub Actions** source (the token a workflow gets cannot create the
+  site); after that the only manual step is the custom domain, in
   Settings → Pages. A project page under `username.github.io/<repo>/` is not
   supported: the app's URLs are root-relative and `VITE_DOMAIN` is what codes and
   OAuth pin to. Pages has no rewrites, so the workflow copies `index.html` to

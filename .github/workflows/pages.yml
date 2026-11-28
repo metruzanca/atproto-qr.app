@@ -4,8 +4,8 @@
 # fall back to `404.html` (see the build step below), and the real origin comes
 # from `VITE_DOMAIN`, set as a repository variable or defaulted here.
 #
-# One-time setup: the workflow enables Pages with the GitHub Actions source on
-# its first run, so the only manual step is the custom domain, in
+# One-time setup: Pages must be enabled with the GitHub Actions source, which
+# it now is. The only manual step left is the custom domain, in
 # Settings -> Pages -> Custom domain = atproto-qr.app
 # (DNS: metruzanca.github.io).
 #
@@ -58,12 +58,10 @@ jobs:
       - name: Add SPA fallback
         run: cp dist/index.html dist/404.html
 
-      # `enablement` turns Pages on with the GitHub Actions source if it is not
-      # enabled yet, so the first push is enough. The custom domain is still set
-      # by hand in Settings -> Pages.
+      # Pages is enabled for the repo with the GitHub Actions source (one-time,
+      # in Settings -> Pages). `enablement: true` cannot be used here: the
+      # GITHUB_TOKEN is not allowed to create the site.
       - uses: actions/configure-pages@v6
-        with:
-          enablement: true
 
       - uses: actions/upload-pages-artifact@v5
         with:
