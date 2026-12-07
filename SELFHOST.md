@@ -6,11 +6,18 @@ building `dist/` and serving it from any static host.
 
 ## Deploy
 
-- **Railway**: use the [template](https://railway.com/deploy/atproto-qrapp) or
-  deploy the repo directly. `railpack.json` pins the node provider and Node 22;
-  Railpack builds the Vite app and serves `dist/` through Caddy, including
-  `/health`. `package.json` has no `start` script on purpose, so Railpack stays
-  on the static path.
+- **GitHub Pages**: `.github/workflows/pages.yml` builds on every push to `main`
+  and publishes `dist` as a Pages artifact. Pages has to be enabled once with
+  the **GitHub Actions** source (the token a workflow gets cannot create the
+  site); after that the only manual step is the custom domain, in
+  Settings → Pages. `public/CNAME` pins it so the setting survives every deploy.
+  A project page under `username.github.io/<repo>/` is not
+  supported: the app's URLs are root-relative and `VITE_DOMAIN` is what codes and
+  OAuth pin to. Pages has no rewrites, so the workflow copies `index.html` to
+  `404.html`; deep links then answer with a 404 status while the app boots and
+  routes normally. `VITE_DOMAIN` is read from the repository variable
+  `vars.VITE_DOMAIN`, defaulting to `https://atproto-qr.app`, and
+  `vars.VITE_OWNER_HANDLE` sets personal mode.
 - **Vercel**: import the repo. `vercel.json` sets the build command, output
   directory and `index.html` rewrite.
 - **Cloudflare Workers**: `wrangler.jsonc` serves `dist/` with an SPA fallback,
@@ -23,17 +30,6 @@ building `dist/` and serving it from any static host.
   fallback.
 - **Cloudflare Pages**: build `pnpm build`, publish `dist`.
   `public/_redirects` provides the SPA fallback.
-- **GitHub Pages**: `.github/workflows/pages.yml` builds on every push to `main`
-  and publishes `dist` as a Pages artifact. Pages has to be enabled once with
-  the **GitHub Actions** source (the token a workflow gets cannot create the
-  site); after that the only manual step is the custom domain, in
-  Settings → Pages. A project page under `username.github.io/<repo>/` is not
-  supported: the app's URLs are root-relative and `VITE_DOMAIN` is what codes and
-  OAuth pin to. Pages has no rewrites, so the workflow copies `index.html` to
-  `404.html`; deep links then answer with a 404 status while the app boots and
-  routes normally. `VITE_DOMAIN` is read from the repository variable
-  `vars.VITE_DOMAIN`, defaulting to `https://atproto-qr.app`, and
-  `vars.VITE_OWNER_HANDLE` sets personal mode.
 - **Anything else**: `pnpm install && pnpm build`, serve `dist/`, and fall back
   to `index.html` for unknown paths.
 
@@ -112,13 +108,11 @@ opt-in. To use your own, set it under **Settings → Image proxy**; it must acce
   set `VITE_DOMAIN` to its own origin.
 - **Redirect URI mismatch after login**: same cause; the value must be scheme +
   host with no trailing slash, and the app must be rebuilt after changing it.
-- **Deep links 404**: the host is not falling back to `index.html`. On Railway,
-  drop any custom start command, which disables Railpack's static serving;
-  elsewhere add the rewrite.
+- **Deep links 404**: the host is not falling back to `index.html`. Add the
+  rewrite, or on GitHub Pages accept the 404 status, which still boots the app.
 - **Sign-in fails on Cloudflare Workers**: `VITE_DOMAIN` was set as a runtime
   variable. Move it to Settings → Build → Build variables and secrets, then
   redeploy.
-- **Railpack treats the app as Node**: set `RAILPACK_SPA_OUTPUT_DIR=dist`.
 - **`pnpm install` fails in the build**: the lockfile and `pnpm-workspace.yaml`
   (pnpm 11 `allowBuilds`) must be present in the checkout.
 - **Analytics or logos blocked**: the host has to forward the `Origin` header and
